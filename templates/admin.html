@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Panel</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="container">
+
+<h1>Knowledge Manager</h1>
+
+<input type="text"
+id="question"
+placeholder="Question">
+
+<br><br>
+
+<textarea
+id="answer"
+placeholder="Answer"></textarea>
+
+<br><br>
+
+<button onclick="saveQA()">
+Save
+</button>
+
+<hr>
+
+<div id="list"></div>
+
+</div>
+
+<script>
+
+loadQuestions();
+
+function saveQA(){
+
+let q =
+document.getElementById("question").value;
+
+let a =
+document.getElementById("answer").value;
+
+fetch('/add',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({
+question:q,
+answer:a
+})
+
+})
+.then(r=>r.json())
+.then(data=>{
+
+alert("Saved");
+
+loadQuestions();
+
+});
+
+}
+
+function loadQuestions(){
+
+fetch('/questions')
+.then(r=>r.json())
+.then(data=>{
+
+let html="";
+
+data.forEach(item=>{
+
+html += `
+<div class="card">
+<b>Q:</b> ${item.question}<br>
+<b>A:</b> ${item.answer}
+</div><br>
+`;
+
+});
+
+document.getElementById("list").innerHTML =
+html;
+
+});
+
+}
+
+</script>
+
+</body>
+</html>

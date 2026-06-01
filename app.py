@@ -1,45 +1,78 @@
 from flask import Flask, render_template, request, jsonify
-import pandas as pd
+import json
+import os
 
 app = Flask(__name__)
 
-# Load CSV
-df = pd.read_csv("qa.csv", encoding="utf-8")
+DB_FILE = "knowledge.json"
+
+
+def load_data():
+    if not os.path.exists(DB_FILE):
+        with open(DB_FILE, "w", encoding="utf-8") as f:
+            json.dump([], f, ensure_ascii=False)
+
+    with open(DB_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_data(data):
+    with open(DB_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
+
 
 @app.route("/")
 def home():
     return render_template("index.html")
 
+
+@app.route("/admin")
+def admin():
+    return render_template("admin.html")
+
+
+@app.route("/add", methods=["POST"])
+def add():
+
+    data = load_data()
+
+    question = request.json["question"].strip()
+    answer = request.json["answer"].strip()
+
+    data.append({
+        "question": question,
+        "answer": answer
+    })
+
+    save_data(data)
+
+    return jsonify({"status": "success"})
+
+
+@app.route("/questions")
+def questions():
+    return jsonify(load_data())
+
+
 @app.route("/ask", methods=["POST"])
 def ask():
 
-    question = request.json["question"].strip().lower()
+    user_question = request.json["question"].strip().lower()
 
-    # Remove unwanted symbols
-    question = question.replace("?", "")
-    question = question.replace(".", "")
-    question = question.replace(",", "")
-    question = question.replace("!", "")
+    answer = "மன்னிக்கவும். இந்த கேள்விக்கான பதில் இல்லை."
 
-    print("Received Question:", question)
+    data = load_data()
 
-    answer = "மன்னிக்கவும். இந்த கேள்விக்கான பதில் தரவுத்தளத்தில் இல்லை."
+    for item in data:
 
-    for i in range(len(df)):
+        q = item["question"].strip().lower()
 
-        db_question = str(df["question"][i]).strip().lower()
-
-        db_question = db_question.replace("?", "")
-        db_question = db_question.replace(".", "")
-        db_question = db_question.replace(",", "")
-        db_question = db_question.replace("!", "")
-
-        # Flexible matching
-        if question in db_question or db_question in question:
-            answer = str(df["answer"][i])
+        if user_question in q or q in user_question:
+            answer = item["answer"]
             break
 
     return jsonify({"answer": answer})
+
 
 if __name__ == "__main__":
     app.run(debug=True)
