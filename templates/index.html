@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Tamil Voice Assistant</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🤖 Tamil Educational Voice Assistant</h1>
+
+<button onclick="startRecognition()">
+
+🎤 Ask Question
+
+</button>
+
+<h3 id="question"></h3>
+
+<h2 id="answer"></h2>
+
+</div>
+
+<script>
+
+function startRecognition(){
+
+const recognition =
+new webkitSpeechRecognition();
+
+recognition.lang='ta-IN';
+
+recognition.start();
+
+recognition.onresult=function(event){
+
+let q =
+event.results[0][0].transcript;
+
+document.getElementById("question").innerHTML =
+"Question : " + q;
+
+fetch('/ask',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({
+question:q
+})
+
+})
+
+.then(response => response.json())
+
+.then(data => {
+
+document.getElementById("answer").innerHTML =
+"Answer : " + data.answer;
+
+let speech =
+new SpeechSynthesisUtterance(data.answer);
+
+speech.lang = 'ta-IN';
+
+window.speechSynthesis.speak(speech);
+
+});
+
+};
+
+}
+
+</script>
+
+</body>
+</html>
